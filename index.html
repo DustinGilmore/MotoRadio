@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="MotoMesh" />
+  <meta name="theme-color" content="#090d16" />
+  <title>MotoMesh — Unlimited Helmet Intercom</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --panel: #111827;
+      --panel-alt: #182236;
+      --border: #26334d;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #f97316;
+      --accent-glow: rgba(249, 115, 22, 0.35);
+      --green: #10b981;
+      --green-glow: rgba(16, 185, 129, 0.35);
+      --red: #ef4444;
+      --blue: #38bdf8;
+    }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      overflow-x: hidden;
+    }
+    body {
+      padding: env(safe-area-inset-top, 12px) 14px env(safe-area-inset-bottom, 20px) 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-width: 540px;
+      margin: 0 auto;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 6px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #f97316, #ea580c);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 16px;
+      color: #fff;
+      box-shadow: 0 0 16px var(--accent-glow);
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+    }
+    .brand span {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .status-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #6b7280;
+    }
+    .dot.live {
+      background: var(--green);
+      box-shadow: 0 0 10px var(--green);
+    }
+    .dot.tx {
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent);
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+    }
+    .section-label {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Callsign & Connect Bar */
+    .join-row {
+      display: flex;
+      gap: 8px;
+    }
+    input[type="text"] {
+      flex: 1;
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 700;
+      outline: none;
+    }
+    input[type="text"]:focus {
+      border-color: var(--accent);
+    }
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.08s ease, opacity 0.15s ease;
+    }
+    .btn:active {
+      transform: scale(0.97);
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 4px 14px var(--accent-glow);
+    }
+    .btn-danger {
+      background: var(--red);
+      color: #fff;
+    }
+    .btn-secondary {
+      background: var(--panel-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    /* Preset Channels Grid */
+    .channels-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    .ch-btn {
+      background: var(--panel-alt);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 10px;
+      text-align: left;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .ch-btn.active {
+      border-color: var(--accent);
+      background: rgba(249, 115, 22, 0.14);
+      box-shadow: 0 0 14px rgba(249, 115, 22, 0.2);
+    }
+    .ch-num {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--accent);
+      letter-spacing: 0.6px;
+    }
+    .ch-name {
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    /* Mode Selector */
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: var(--bg);
+      padding: 5px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+    .mode-tab {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 10px 6px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      text-align: center;
+    }
+    .mode-tab.active {
+      background: var(--panel-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    /* Big Glove-Friendly Talk Button */
+    .talk-zone {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      padding: 6px 0;
+    }
+    .big-talk-btn {
+      width: 100%;
+      height: 124px;
+      border-radius: 20px;
+      border: 2px solid var(--border);
+      background: var(--panel-alt);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+    .big-talk-btn.ready {
+      border-color: var(--green);
+      background: rgba(16, 185, 129, 0.1);
+    }
+    .big-talk-btn.transmitting {
+      border-color: var(--accent);
+      background: linear-gradient(180deg, rgba(249, 115, 22, 0.35), rgba(234, 88, 12, 0.2));
+      box-shadow: 0 0 28px var(--accent-glow);
+    }
+    .big-talk-title {
+      font-size: 22px;
+      font-weight: 900;
+      letter-spacing: 0.8px;
+    }
+    .big-talk-sub {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    /* Audio Meter & VOX Threshold */
+    .meter-wrap {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      height: 18px;
+      position: relative;
+      overflow: hidden;
+    }
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #10b981, #f59e0b, #ef4444);
+      transition: width 0.05s linear;
+    }
+    .vox-marker {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 3px;
+      background: #ffffff;
+      box-shadow: 0 0 6px #fff;
+      left: 35%;
+    }
+    .slider-row {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      height: 28px;
+    }
+
+    /* Riders List */
+    .riders-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .rider-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .rider-badge {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(16, 185, 129, 0.15);
+      color: var(--green);
+      font-weight: 800;
+    }
+    .rider-badge.speaking {
+      background: rgba(249, 115, 22, 0.25);
+      color: var(--accent);
+    }
+
+    .tips {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+    .tips strong {
+      color: var(--text);
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <div class="brand-badge">MM</div>
+      <div>
+        <h1>MOTOMESH</h1>
+        <span>Any-Brand Unlimited Intercom</span>
+      </div>
+    </div>
+    <div class="status-pill">
+      <div id="statusDot" class="dot"></div>
+      <span id="statusText">OFFLINE</span>
+    </div>
+  </header>
+
+  <!-- Rider Name & Connect -->
+  <div class="card">
+    <div class="section-label">
+      <span>1. Rider Callsign & Connection</span>
+      <span id="wakeStatus">Screen Lock: Off</span>
+    </div>
+    <div class="join-row">
+      <input type="text" id="riderName" placeholder="Your Rider Name (e.g. Dustin)" maxlength="18" />
+      <button id="connectBtn" class="btn btn-primary">CONNECT</button>
+    </div>
+  </div>
+
+  <!-- Preset Channels -->
+  <div class="card">
+    <div class="section-label">
+      <span>2. Preset Riding Channels</span>
+      <span id="activeChLabel">CH 1</span>
+    </div>
+    <div class="channels-grid" id="channelGrid">
+      <button class="ch-btn active" data-ch="motomesh-ch1-group">
+        <span class="ch-num">CH 01</span>
+        <span class="ch-name">Group Ride</span>
+      </button>
+      <button class="ch-btn" data-ch="motomesh-ch2-lead">
+        <span class="ch-num">CH 02</span>
+        <span class="ch-name">Lead / Sweep</span>
+      </button>
+      <button class="ch-btn" data-ch="motomesh-ch3-trail">
+        <span class="ch-num">CH 03</span>
+        <span class="ch-name">Trail / Off-Road</span>
+      </button>
+      <button class="ch-btn" data-ch="motomesh-ch4-open">
+        <span class="ch-num">CH 04</span>
+        <span class="ch-name">Open Highway</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Talk Mode & Glove-Friendly Control -->
+  <div class="card">
+    <div class="section-label">
+      <span>3. Hands-Free & Headset Trigger Mode</span>
+    </div>
+
+    <div class="mode-tabs" id="modeTabs">
+      <button class="mode-tab active" data-mode="both">VOX + BUTTON</button>
+      <button class="mode-tab" data-mode="vox">AUTO VOX ONLY</button>
+      <button class="mode-tab" data-mode="toggle">BUTTON TOGGLE</button>
+    </div>
+
+    <div class="talk-zone">
+      <button id="bigTalkBtn" class="big-talk-btn">
+        <span class="big-talk-title" id="bigTalkTitle">TAP CONNECT FIRST</span>
+        <span class="big-talk-sub" id="bigTalkSub">Supports Fodsports, Cardo, Sena & AirPods</span>
+      </button>
+
+      <!-- Live Mic Level & Wind Threshold -->
+      <div class="slider-row">
+        <div class="slider-head">
+          <span>Mic Level vs. Wind Gate</span>
+          <span id="voxValLabel">Threshold: 35%</span>
+        </div>
+        <div class="meter-wrap">
+          <div id="meterFill" class="meter-fill"></div>
+          <div id="voxMarker" class="vox-marker"></div>
+        </div>
+        <input type="range" id="voxSlider" min="5" max="90" value="35" />
+      </div>
+    </div>
+  </div>
+
+  <!-- Connected Riders -->
+  <div class="card">
+    <div class="section-label">
+      <span>Riders on Channel</span>
+      <span id="riderCount">0 Online</span>
+    </div>
+    <div class="riders-list" id="ridersList">
+      <div class="rider-item" style="color: var(--muted); justify-content: center;">
+        Connect to see riders on this channel
+      </div>
+    </div>
+  </div>
+
+  <!-- Helmet Setup Tips -->
+  <div class="card tips">
+    <strong>Helmet Setup Tips:</strong><br/>
+    • <strong>Headset Button Toggle:</strong> Tap the Play/Pause or Multifunction button on your Fodsports FX7 (or any headset) to mute/unmute hands-free.<br/>
+    • <strong>Wind Noise Tuning:</strong> While riding at cruising speed, watch the green/yellow mic bar above and drag the white <strong>Threshold</strong> marker just above your wind noise floor.<br/>
+    • <strong>iPhone / Android:</strong> Add this page to your Home Screen for full-screen HUD mode.
+  </div>
+
+  <div id="remoteAudios" style="display:none;"></div>
+
+  <script type="module">
+    import { joinRoom } from 'https://esm.sh/trystero@0.20.0/nostr';
+
+    const DEFAULT_RELAYS = [
+      'wss://relay.damus.io',
+      'wss://nos.lol',
+      'wss://relay.snort.social',
+      'wss://nostr.wine'
+    ];
+
+    let isConnected = false;
+    let currentChannel = 'motomesh-ch1-group';
+    let talkMode = 'both'; // 'both' | 'vox' | 'toggle'
+    let manualLatchOpen = false;
+    let isTransmitting = false;
+
+    let room = null;
+    let localStream = null;
+    let audioCtx = null;
+    let analyser = null;
+    let dataArray = null;
+    let meterRaf = null;
+    let voxHoldTimer = null;
+    let wakeLock = null;
+
+    const peers = new Map(); // peerId -> { name, speaking, audioEl }
+    let sendState = null;
+
+    const statusDot = document.getElementById('statusDot');
+    const statusText = document.getElementById('statusText');
+    const connectBtn = document.getElementById('connectBtn');
+    const riderNameInput = document.getElementById('riderName');
+    const bigTalkBtn = document.getElementById('bigTalkBtn');
+    const bigTalkTitle = document.getElementById('bigTalkTitle');
+    const bigTalkSub = document.getElementById('bigTalkSub');
+    const meterFill = document.getElementById('meterFill');
+    const voxSlider = document.getElementById('voxSlider');
+    const voxMarker = document.getElementById('voxMarker');
+    const voxValLabel = document.getElementById('voxValLabel');
+    const ridersList = document.getElementById('ridersList');
+    const riderCount = document.getElementById('riderCount');
+    const wakeStatus = document.getElementById('wakeStatus');
+
+    // Restore saved settings
+    riderNameInput.value = localStorage.getItem('mm_name') || '';
+    const savedVox = localStorage.getItem('mm_vox') || '35';
+    voxSlider.value = savedVox;
+    voxMarker.style.left = savedVox + '%';
+    voxValLabel.textContent = `Threshold: ${savedVox}%`;
+
+    voxSlider.addEventListener('input', () => {
+      const val = voxSlider.value;
+      voxMarker.style.left = val + '%';
+      voxValLabel.textContent = `Threshold: ${val}%`;
+      localStorage.setItem('mm_vox', val);
+    });
+
+    // Preset Channel Switching
+    document.querySelectorAll('.ch-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        document.querySelectorAll('.ch-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentChannel = btn.dataset.ch;
+        document.getElementById('activeChLabel').textContent = btn.querySelector('.ch-num').textContent;
+        if (isConnected) {
+          await switchChannel();
+        }
+      });
+    });
+
+    // Mode Switching
+    document.querySelectorAll('.mode-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.mode-tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        talkMode = tab.dataset.mode;
+        if (talkMode === 'vox') manualLatchOpen = false;
+        updateTxState(isTransmitting);
+      });
+    });
+
+    // Screen Button Toggle
+    bigTalkBtn.addEventListener('click', () => {
+      if (!isConnected) {
+        connectBtn.click();
+        return;
+      }
+      toggleManualMic();
+    });
+
+    function toggleManualMic() {
+      manualLatchOpen = !manualLatchOpen;
+      playBeep(manualLatchOpen ? 880 : 440, 0.08);
+      if (manualLatchOpen) {
+        setTransmit(true);
+      } else {
+        setTransmit(false);
+      }
+    }
+
+    // Headset Bluetooth Media Button Support (Media Session API + Silent Loop)
+    let silentAudio = null;
+    function setupHeadsetButtonHook() {
+      try {
+        if (!silentAudio) {
+          // Tiny silent WAV loop so iOS/Android routes headset play/pause button to this page
+          silentAudio = new Audio('data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA');
+          silentAudio.loop = true;
+          silentAudio.volume = 0.01;
+        }
+        silentAudio.play().catch(() => {});
+
+        if ('mediaSession' in navigator) {
+          navigator.mediaSession.metadata = new MediaMetadata({
+            title: 'MotoMesh Helmet Intercom',
+            artist: 'Tap Headset Button to Mute/Unmute'
+          });
+          navigator.mediaSession.setActionHandler('play', () => toggleManualMic());
+          navigator.mediaSession.setActionHandler('pause', () => toggleManualMic());
+          navigator.mediaSession.setActionHandler('nexttrack', () => cycleChannel(1));
+          navigator.mediaSession.setActionHandler('previoustrack', () => cycleChannel(-1));
+        }
+      } catch (e) {}
+    }
+
+    function cycleChannel(dir) {
+      const btns = Array.from(document.querySelectorAll('.ch-btn'));
+      const idx = btns.findIndex(b => b.classList.contains('active'));
+      const next = (idx + dir + btns.length) % btns.length;
+      btns[next].click();
+      playBeep(660, 0.06);
+    }
+
+    function playBeep(freq, duration) {
+      try {
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.frequency.value = freq;
+        gain.gain.value = 0.08;
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    async function requestWakeLock() {
+      try {
+        if ('wakeLock' in navigator) {
+          wakeLock = await navigator.wakeLock.request('screen');
+          wakeStatus.textContent = 'Screen Lock: Active';
+        }
+      } catch (e) {
+        wakeStatus.textContent = 'Screen Lock: Manual';
+      }
+    }
+
+    connectBtn.addEventListener('click', async () => {
+      if (isConnected) {
+        disconnect();
+        return;
+      }
+      const name = riderNameInput.value.trim() || 'Rider-' + Math.floor(100 + Math.random() * 900);
+      riderNameInput.value = name;
+      localStorage.setItem('mm_name', name);
+
+      connectBtn.disabled = true;
+      connectBtn.textContent = 'LINKING...';
+
+      try {
+        localStream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true
+          },
+          video: false
+        });
+
+        // Start muted until VOX or headset toggle triggers
+        localStream.getAudioTracks().forEach(t => (t.enabled = false));
+
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const source = audioCtx.createMediaStreamSource(localStream);
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 256;
+        source.connect(analyser);
+        dataArray = new Uint8Array(analyser.frequencyBinCount);
+
+        setupHeadsetButtonHook();
+        await requestWakeLock();
+        await joinMeshChannel();
+
+        isConnected = true;
+        connectBtn.disabled = false;
+        connectBtn.textContent = 'DISCONNECT';
+        connectBtn.className = 'btn btn-danger';
+        statusDot.className = 'dot live';
+        statusText.textContent = 'CONNECTED';
+        bigTalkBtn.classList.add('ready');
+        updateTxState(false);
+        startAudioLoop();
+      } catch (err) {
+        alert('Microphone access is needed for your helmet headset: ' + err.message);
+        connectBtn.disabled = false;
+        connectBtn.textContent = 'CONNECT';
+      }
+    });
+
+    async function joinMeshChannel() {
+      if (room) {
+        room.leave();
+        peers.clear();
+        document.getElementById('remoteAudios').innerHTML = '';
+        renderRiders();
+      }
+
+      room = joinRoom({ appId: 'motomesh-helmet-intercom-v1', relayUrls: DEFAULT_RELAYS }, currentChannel);
+      room.addStream(localStream);
+
+      const [sendRiderState, getRiderState] = room.makeAction('riderState');
+      sendState = sendRiderState;
+
+      room.onPeerJoin(peerId => {
+        peers.set(peerId, { name: 'Rider ' + peerId.slice(0, 4), speaking: false });
+        sendState({ name: riderNameInput.value, speaking: isTransmitting }, peerId);
+        renderRiders();
+      });
+
+      room.onPeerLeave(peerId => {
+        peers.delete(peerId);
+        const el = document.getElementById('aud-' + peerId);
+        if (el) el.remove();
+        renderRiders();
+      });
+
+      room.onPeerStream((stream, peerId) => {
+        let aud = document.getElementById('aud-' + peerId);
+        if (!aud) {
+          aud = document.createElement('audio');
+          aud.id = 'aud-' + peerId;
+          aud.autoplay = true;
+          aud.playsInline = true;
+          document.getElementById('remoteAudios').appendChild(aud);
+        }
+        aud.srcObject = stream;
+      });
+
+      getRiderState((data, peerId) => {
+        const existing = peers.get(peerId) || {};
+        peers.set(peerId, { ...existing, name: data.name, speaking: data.speaking });
+        renderRiders();
+      });
+
+      renderRiders();
+    }
+
+    async function switchChannel() {
+      statusText.textContent = 'SWITCHING...';
+      await joinMeshChannel();
+      statusText.textContent = 'CONNECTED';
+    }
+
+    function disconnect() {
+      isConnected = false;
+      manualLatchOpen = false;
+      setTransmit(false);
+      if (meterRaf) cancelAnimationFrame(meterRaf);
+      if (room) room.leave();
+      if (localStream) localStream.getTracks().forEach(t => t.stop());
+      if (audioCtx) audioCtx.close();
+      if (wakeLock) wakeLock.release().catch(() => {});
+
+      peers.clear();
+      document.getElementById('remoteAudios').innerHTML = '';
+      renderRiders();
+
+      connectBtn.textContent = 'CONNECT';
+      connectBtn.className = 'btn btn-primary';
+      statusDot.className = 'dot';
+      statusText.textContent = 'OFFLINE';
+      bigTalkBtn.className = 'big-talk-btn';
+      bigTalkTitle.textContent = 'TAP CONNECT FIRST';
+      bigTalkSub.textContent = 'Supports Fodsports, Cardo, Sena & AirPods';
+      meterFill.style.width = '0%';
+    }
+
+    function setTransmit(active) {
+      if (isTransmitting === active) return;
+      isTransmitting = active;
+      if (localStream) {
+        localStream.getAudioTracks().forEach(t => (t.enabled = active));
+      }
+      if (sendState && isConnected) {
+        sendState({ name: riderNameInput.value, speaking: active });
+      }
+      updateTxState(active);
+      renderRiders();
+    }
+
+    function updateTxState(active) {
+      if (!isConnected) return;
+      if (active) {
+        statusDot.className = 'dot tx';
+        statusText.textContent = 'TRANSMITTING';
+        bigTalkBtn.classList.add('transmitting');
+        bigTalkTitle.textContent = 'MIC LIVE — TALKING';
+        bigTalkSub.textContent = manualLatchOpen ? 'Locked Open (Tap Headset or Screen to Mute)' : 'VOX Active (Auto-mutes when silent)';
+      } else {
+        statusDot.className = 'dot live';
+        statusText.textContent = 'LISTENING';
+        bigTalkBtn.classList.remove('transmitting');
+        if (talkMode === 'vox') {
+          bigTalkTitle.textContent = 'VOX STANDBY';
+          bigTalkSub.textContent = 'Speak above threshold to transmit automatically';
+        } else if (talkMode === 'toggle') {
+          bigTalkTitle.textContent = 'MIC MUTED (TAP TO TALK)';
+          bigTalkSub.textContent = 'Tap Fodsports Play/Pause button or screen';
+        } else {
+          bigTalkTitle.textContent = 'HANDS-FREE READY';
+          bigTalkSub.textContent = 'Speak for VOX or tap headset button to lock';
+        }
+      }
+    }
+
+    function startAudioLoop() {
+      function tick() {
+        if (!isConnected || !analyser) return;
+        analyser.getByteFrequencyData(dataArray);
+        let sum = 0;
+        for (let i = 0; i < dataArray.length; i++) sum += dataArray[i];
+        const avg = sum / dataArray.length;
+        const levelPct = Math.min(100, Math.round((avg / 128) * 100));
+        meterFill.style.width = levelPct + '%';
+
+        const threshold = parseInt(voxSlider.value, 10);
+
+        if (manualLatchOpen) {
+          setTransmit(true);
+        } else if (talkMode === 'vox' || talkMode === 'both') {
+          if (levelPct >= threshold) {
+            clearTimeout(voxHoldTimer);
+            voxHoldTimer = null;
+            setTransmit(true);
+          } else if (isTransmitting && !voxHoldTimer) {
+            // 900ms hangover delay so words aren't clipped between breaths
+            voxHoldTimer = setTimeout(() => {
+              voxHoldTimer = null;
+              if (!manualLatchOpen) setTransmit(false);
+            }, 900);
+          }
+        } else {
+          setTransmit(false);
+        }
+
+        meterRaf = requestAnimationFrame(tick);
+      }
+      meterRaf = requestAnimationFrame(tick);
+    }
+
+    function renderRiders() {
+      if (!isConnected) {
+        riderCount.textContent = '0 Online';
+        ridersList.innerHTML = '<div class="rider-item" style="color: var(--muted); justify-content: center;">Connect to see riders on this channel</div>';
+        return;
+      }
+      const total = peers.size + 1;
+      riderCount.textContent = `${total} Online`;
+
+      let html = `
+        <div class="rider-item">
+          <span>${escapeHtml(riderNameInput.value)} (You)</span>
+          <span class="rider-badge ${isTransmitting ? 'speaking' : ''}">${isTransmitting ? 'TALKING' : 'LISTENING'}</span>
+        </div>
+      `;
+
+      peers.forEach((info) => {
+        html += `
+          <div class="rider-item">
+            <span>${escapeHtml(info.name)}</span>
+            <span class="rider-badge ${info.speaking ? 'speaking' : ''}">${info.speaking ? 'TALKING' : 'LISTENING'}</span>
+          </div>
+        `;
+      });
+
+      ridersList.innerHTML = html;
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+  </script>
+</body>
+</html>
