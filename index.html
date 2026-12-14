@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="MotoMesh" />
   <meta name="theme-color" content="#090d16" />
-  <title>MotoMesh v2 — Unlimited Helmet Intercom</title>
+  <title>MotoMesh v3 — Unlimited Helmet Intercom</title>
   <style>
     :root {
       --bg: #090d16;
@@ -51,15 +51,18 @@
       justify-content: space-between;
       align-items: center;
       padding-top: 6px;
+      gap: 8px;
     }
     .brand {
       display: flex;
       align-items: center;
       gap: 10px;
+      min-width: 0;
     }
     .brand-badge {
       width: 34px;
       height: 34px;
+      flex-shrink: 0;
       border-radius: 10px;
       background: linear-gradient(135deg, #f97316, #ea580c);
       display: flex;
@@ -86,6 +89,7 @@
       display: flex;
       align-items: center;
       gap: 6px;
+      flex-shrink: 0;
       background: var(--panel);
       border: 1px solid var(--border);
       padding: 6px 11px;
@@ -113,29 +117,39 @@
       border: 1px solid var(--border);
       border-radius: 16px;
       padding: 14px;
+      width: 100%;
     }
     .section-label {
       font-size: 11px;
       font-weight: 800;
-      letter-spacing: 1px;
+      letter-spacing: 0.8px;
       text-transform: uppercase;
       color: var(--muted);
       margin-bottom: 10px;
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .section-label span:last-child {
+      flex-shrink: 0;
     }
 
     .join-row {
       display: flex;
+      align-items: stretch;
       gap: 8px;
+      width: 100%;
     }
     input[type="text"], select {
-      flex: 1;
+      flex: 1 1 auto;
+      min-width: 0;
+      width: 100%;
       background: var(--panel-alt);
       border: 1px solid var(--border);
       color: var(--text);
-      padding: 12px 14px;
+      padding: 12px 12px;
       border-radius: 12px;
       font-size: 15px;
       font-weight: 700;
@@ -145,11 +159,14 @@
       border-color: var(--accent);
     }
     .btn {
+      flex: 0 0 auto;
+      white-space: nowrap;
       border: none;
       border-radius: 12px;
-      padding: 12px 16px;
-      font-size: 14px;
+      padding: 12px 14px;
+      font-size: 13px;
       font-weight: 800;
+      letter-spacing: 0.4px;
       cursor: pointer;
       transition: transform 0.08s ease, opacity 0.15s ease;
     }
@@ -324,11 +341,14 @@
     .mic-diag {
       display: flex;
       justify-content: space-between;
+      gap: 8px;
       color: var(--muted);
       font-weight: 700;
     }
     .mic-diag strong {
       color: var(--blue);
+      text-align: right;
+      word-break: break-word;
     }
 
     .riders-list {
@@ -376,7 +396,7 @@
     <div class="brand">
       <div class="brand-badge">MM</div>
       <div>
-        <h1>MOTOMESH v2</h1>
+        <h1>MOTOMESH v3</h1>
         <span>Any-Brand Unlimited Intercom</span>
       </div>
     </div>
@@ -489,12 +509,12 @@
     </div>
   </div>
 
-  <!-- Troubleshooting Note -->
+  <!-- Helmet Setup Tips -->
   <div class="card tips">
-    <strong>Why VOX Was Blocked Before (Fixed in v2):</strong><br/>
-    1. <strong>Separate Analysis Stream:</strong> Previously, muting the outgoing mic track also muted the VOX loudness meter on iOS/Android.<br/>
-    2. <strong>Time-Domain RMS + 2.5x Mic Gain:</strong> Bluetooth HFP helmet mics output lower volume than phone mics; v2 measures true voice peaks and adds adjustable mic boost.<br/>
-    3. <strong>Fodsports Dual-Chip Tip:</strong> If your FX7 is connected to another FX7 on Intercom Mode A, press the Function button once to exit local intercom so Bluetooth HFP routes your mic to your phone.
+    <strong>Helmet Setup Tips:</strong><br/>
+    • <strong>Headset Button Toggle:</strong> Tap the Play/Pause or Multifunction button on your Fodsports FX7 (or any headset) to mute/unmute hands-free.<br/>
+    • <strong>Wind Noise Tuning:</strong> While riding at cruising speed, watch the green/yellow mic bar above and drag the white <strong>Threshold</strong> marker just above your wind noise floor.<br/>
+    • <strong>iPhone / Android:</strong> Add this page to your Home Screen for full-screen HUD mode.
   </div>
 
   <div id="remoteAudios" style="display:none;"></div>
@@ -648,6 +668,21 @@
       } catch (e) {}
     }
 
+    function stopHeadsetButtonHook() {
+      try {
+        if (silentAudio) {
+          silentAudio.pause();
+          silentAudio.currentTime = 0;
+        }
+        if ('mediaSession' in navigator) {
+          navigator.mediaSession.setActionHandler('play', null);
+          navigator.mediaSession.setActionHandler('pause', null);
+          navigator.mediaSession.setActionHandler('nexttrack', null);
+          navigator.mediaSession.setActionHandler('previoustrack', null);
+        }
+      } catch (e) {}
+    }
+
     function cycleChannel(dir) {
       const btns = Array.from(document.querySelectorAll('.ch-btn'));
       const idx = btns.findIndex(b => b.classList.contains('active'));
@@ -722,16 +757,13 @@
 
       const source = audioCtx.createMediaStreamSource(rawMicStream);
 
-      // Boost quiet Bluetooth HFP helmet mics before VOX analysis & transmission
       gainNode = audioCtx.createGain();
       gainNode.gain.value = parseInt(boostSlider.value, 10) / 10;
 
-      // Analyser reads continuously from boosted live mic (NEVER muted!)
       analyser = audioCtx.createAnalyser();
       analyser.fftSize = 512;
       timeData = new Float32Array(analyser.fftSize);
 
-      // Separate destination stream for WebRTC transmission so muting WebRTC never blocks VOX meter
       const dest = audioCtx.createMediaStreamDestination();
 
       source.connect(gainNode);
@@ -752,7 +784,7 @@
 
     connectBtn.addEventListener('click', async () => {
       if (isConnected) {
-        disconnect();
+        await disconnect();
         return;
       }
       const name = riderNameInput.value.trim() || 'Rider-' + Math.floor(100 + Math.random() * 900);
@@ -786,13 +818,13 @@
 
     async function joinMeshChannel() {
       if (room) {
-        room.leave();
+        try { await room.leave(); } catch (e) {}
         peers.clear();
         document.getElementById('remoteAudios').innerHTML = '';
         renderRiders();
       }
 
-      room = joinRoom({ appId: 'motomesh-helmet-intercom-v2', relayUrls: DEFAULT_RELAYS }, currentChannel);
+      room = joinRoom({ appId: 'motomesh-helmet-intercom-v3', relayUrls: DEFAULT_RELAYS }, currentChannel);
       room.addStream(processedStream);
 
       const [sendRiderState, getRiderState] = room.makeAction('riderState');
@@ -838,23 +870,47 @@
       statusText.textContent = 'CONNECTED';
     }
 
-    function disconnect() {
+    async function disconnect() {
       isConnected = false;
       manualLatchOpen = false;
-      setTransmit(false);
-      if (meterTimer) clearInterval(meterTimer);
-      if (room) room.leave();
-      if (rawMicStream) rawMicStream.getTracks().forEach(t => t.stop());
+      isTransmitting = false;
+
+      clearTimeout(voxHoldTimer);
+      voxHoldTimer = null;
+
+      if (meterTimer) {
+        clearInterval(meterTimer);
+        meterTimer = null;
+      }
+
+      stopHeadsetButtonHook();
+
+      if (processedStream) {
+        processedStream.getTracks().forEach(t => t.stop());
+        processedStream = null;
+      }
+      if (rawMicStream) {
+        rawMicStream.getTracks().forEach(t => t.stop());
+        rawMicStream = null;
+      }
       if (audioCtx) {
-        audioCtx.close();
+        try { await audioCtx.close(); } catch (e) {}
         audioCtx = null;
       }
-      if (wakeLock) wakeLock.release().catch(() => {});
+      if (room) {
+        try { await room.leave(); } catch (e) {}
+        room = null;
+      }
+      if (wakeLock) {
+        try { await wakeLock.release(); } catch (e) {}
+        wakeLock = null;
+      }
 
       peers.clear();
       document.getElementById('remoteAudios').innerHTML = '';
       renderRiders();
 
+      connectBtn.disabled = false;
       connectBtn.textContent = 'CONNECT';
       connectBtn.className = 'btn btn-primary';
       statusDot.className = 'dot';
@@ -906,7 +962,6 @@
       }
     }
 
-    // Use setInterval (25fps) instead of requestAnimationFrame so VOX keeps running even if screen dims
     function startVoxLoop() {
       if (meterTimer) clearInterval(meterTimer);
       meterTimer = setInterval(() => {
@@ -917,14 +972,12 @@
           audioCtx.resume().catch(() => {});
         }
 
-        // Time-domain RMS calculation (much more reliable on iOS/Android Bluetooth SCO than frequency bins)
         analyser.getFloatTimeDomainData(timeData);
         let sumSquares = 0;
         for (let i = 0; i < timeData.length; i++) {
           sumSquares += timeData[i] * timeData[i];
         }
         const rms = Math.sqrt(sumSquares / timeData.length);
-        // Scale RMS cleanly so normal speech hits 30% - 85%
         const levelPct = Math.min(100, Math.round(rms * 350));
 
         meterFill.style.width = levelPct + '%';
@@ -942,7 +995,7 @@
           } else if (isTransmitting && !voxHoldTimer) {
             voxHoldTimer = setTimeout(() => {
               voxHoldTimer = null;
-              if (!manualLatchOpen) setTransmit(false);
+              if (!manualLatchOpen && isConnected) setTransmit(false);
             }, 950);
           }
         } else {
